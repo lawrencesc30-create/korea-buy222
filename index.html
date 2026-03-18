@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>韓國代購神器-分配強化版</title>
+    <style>
+        :root { --main: #f87171; --bg: #f8fafc; --success: #10b981; --warning: #f59e0b; }
+        body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); margin: 0; padding-bottom: 80px; color: #334155; }
+        
+        /* 選單樣式 */
+        .tabs { display: flex; background: white; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .tabs button { flex: 1; padding: 18px 0; border: none; background: none; font-size: 16px; color: #94a3b8; transition: 0.3s; cursor: pointer; }
+        .tabs button.on { color: var(--main); font-weight: 900; border-bottom: 4px solid var(--main); }
+        
+        .page { display: none; padding: 20px; max-width: 500px; margin: auto; }
+        .show { display: block; }
+        
+        .card { background: white; padding: 20px; border-radius: 25px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); margin-bottom: 15px; border-top: 8px solid var(--main); }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 12px; color: #94a3b8; font-weight: bold; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; box-sizing: border-box; font-size: 16px; outline: none; }
+        input:focus, select:focus { border-color: var(--main); }
+        
+        .btn-main { background: var(--main); color: white; border: none; width: 100%; padding: 15px; border-radius: 18px; font-size: 18px; font-weight: bold; cursor: pointer; transition: opacity 0.2s;}
+        .btn-main:active { opacity: 0.8; }
+        .btn-copy { background: var(--success); color: white; border: none; width: 100%; padding: 12px; border-radius: 15px; font-weight: bold; margin-bottom: 10px; cursor: pointer; transition: opacity 0.2s;}
+        .btn-copy:active { opacity: 0.8; }
+        .btn-export { background: #3b82f6; color: white; border: none; width: 100%; padding: 12px; border-radius: 15px; font-weight: bold; margin-bottom: 15px; cursor: pointer; transition: opacity 0.2s;}
+        .btn-export:active { opacity: 0.8; }
+
+        .loc-card { background: white; padding: 15px; border-radius: 20px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 8px solid #e2e8f0; cursor: pointer;}
+        .is-full { border-left-color: var(--success); background: #f0fdf4; }
+        .is-part { border-left-color: var(--warning); background: #fffbeb; }
+        
+        .profit-box { background: linear-gradient(135deg, #6366f1, #3b82f6); color: white; padding: 25px; border-radius: 25px; text-align: center; margin-bottom: 20px; }
+        .user-card { background: white; border-radius: 20px; overflow: hidden; margin-bottom: 15px; border: 1px solid #f1f5f9; }
+        .user-head { background: #1e293b; color: white; padding: 12px 20px; display: flex; justify-content: space-between; font-weight: bold; }
+        .user-head.all-done { background: #065f46; } 
+        
+        .item-row { padding: 12px 20px; border-bottom: 1px solid #f1f5f9; position: relative; }
+        .status-badge { font-size: 10px; padding: 2px 6px; border-radius: 6px; margin-left: 5px; font-weight: bold; }
+        .badge-ok { background: #dcfce7; color: #166534; }
+        .badge-wait { background: #fee2e2; color: #b91c1c; }
+        .badge-none { background: #f1f5f9; color: #64748b; }
+        
+        .item-del { color: #cbd5e1; border: none; background: none; float: right; cursor: pointer; font-size: 18px; }
+        .item-cost-btn { width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px; border-radius: 10px; font-size: 11px; color: #64748b; margin-top: 10px; cursor: pointer; text-align: left; }
+        
+        /* 彈跳視窗樣式 */
+        #modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-box { background: white; padding: 25px; border-radius: 20px; width: 85%; max-width: 320px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .modal-msg { margin-bottom: 20px; font-weight: bold; font-size: 16px; color: #334155; white-space: pre-wrap;}
+        .modal-input { display: none; width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 12px; margin-bottom: 20px; font-size: 16px; box-sizing: border-box; text-align: center; outline: none;}
+        .modal-input:focus { border-color: var(--main); }
+        .modal-btns { display: flex; gap: 10px; }
+        .btn-cancel { display: none; flex: 1; padding: 12px; border: none; background: #f1f5f9; color: #64748b; border-radius: 12px; font-weight: bold; cursor: pointer; }
+        .btn-ok { flex: 1; padding: 12px; border: none; background: var(--main); color: white; border-radius: 12px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="tabs">
+        <button id="tab1" onclick="showP(1)" class="on">✍️ 登記</button>
+        <button id="tab2" onclick="showP(2)">📍 採買</button>
+        <button id="tab3" onclick="showP(3)">💰 利潤</button>
+    </div>
+
+    <div id="p1" class="page show">
+        <div class="card">
+            <div class="input-group"><label>商品名稱</label><input type="text" id="name" placeholder="例如：香蕉牛奶"></div>
+            <div style="display:flex; gap:10px;">
+                <div class="input-group" style="flex:1;"><label>規格</label><input type="text" id="spec" placeholder="減糖"></div>
+                <div class="input-group" style="flex:1;"><label>售價(台幣)</label><input type="number" id="price" placeholder="0"></div>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <div class="input-group" style="flex:1;"><label>採買地點</label>
+                    <select id="loc"><option>Olive Young</option><option>樂天超市</option><option>便利商店</option><option>大創</option><option>其他</option></select>
+                </div>
+                <div class="input-group" style="flex:1;"><label>數量</label><input type="number" id="qty" value="1"></div>
+            </div>
+            <div class="input-group"><label>客人暱稱</label><input type="text" id="user" placeholder="誰訂的？"></div>
+            <button class="btn-main" onclick="doSave()">確認登記</button>
+        </div>
+    </div>
+
+    <div id="p2" class="page"><div id="loc-content"></div></div>
+
+    <div id="p3" class="page">
+        <div class="profit-box">
+            <div style="font-size:12px; opacity:0.8;">預估總純利潤 (台幣)</div>
+            <div style="font-size:36px; font-weight:900;" id="all-profit-total">0</div>
+        </div>
+        <button class="btn-copy" onclick="copyAllBills()">📋 複製結帳訊息 (LINE)</button>
+        <button class="btn-export" onclick="exportToCSV()">📊 匯出試算表 (CSV)</button>
+        <div id="user-content"></div>
+        <button onclick="doReset()" style="width:100%; border:none; background:none; color:#94a3b8; font-size:14px; margin-top:30px; text-decoration:underline; cursor: pointer;">清空所有資料</button>
+    </div>
+
+    <div id="modal-overlay">
+        <div class="modal-box">
+            <div id="modal-msg" class="modal-msg"></div>
+            <input type="number" id="modal-input" class="modal-input">
+            <div class="modal-btns">
+                <button id="modal-cancel" class="btn-cancel">取消</button>
+                <button id="modal-ok" class="btn-ok">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var storage_key = 'KOREA_FINAL_DATA';
+        var buy_qty_key = 'KOREA_BUY_PROG';
+        var data = JSON.parse(localStorage.getItem(storage_key)) || [];
+        var bought = JSON.parse(localStorage.getItem(buy_qty_key)) || {};
+
+        function openModal(type, msg, defaultVal, callback) {
+            const overlay = document.getElementById('modal-overlay');
+            const msgDiv = document.getElementById('modal-msg');
+            const input = document.getElementById('modal-input');
+            const btnCancel = document.getElementById('modal-cancel');
+            const btnOk = document.getElementById('modal-ok');
+            msgDiv.innerText = msg;
+            overlay.style.display = 'flex';
+            input.style.display = 'none';
+            btnCancel.style.display = 'none';
+            if (type === 'alert') {
+                btnOk.onclick = () => { overlay.style.display = 'none'; if(callback) callback(); };
+            } else if (type === 'confirm') {
+                btnCancel.style.display = 'block';
+                btnOk.onclick = () => { overlay.style.display = 'none'; if(callback) callback(true); };
+                btnCancel.onclick = () => { overlay.style.display = 'none'; if(callback) callback(false); };
+            } else if (type === 'prompt') {
+                input.style.display = 'block';
+                input.value = defaultVal;
+                input.focus();
+                btnCancel.style.display = 'block';
+                btnOk.onclick = () => { overlay.style.display = 'none'; if(callback) callback(input.value); };
+                btnCancel.onclick = () => { overlay.style.display = 'none'; if(callback) callback(null); };
+            }
+        }
+        function showAlert(msg, cb) { openModal('alert', msg, '', cb); }
+        function showConfirm(msg, cb) { openModal('confirm', msg, '', cb); }
+        function showPrompt(msg, val, cb) { openModal('prompt', msg, val, cb); }
+
+        function showP(n) {
+            for(var i=1; i<=3; i++) {
+                document.getElementById('p'+i).style.display = 'none';
+                document.getElementById('tab'+i).className = '';
+            }
+            document.getElementById('p'+n).style.display = 'block';
+            document.getElementById('tab'+n).className = 'on';
+            if(n === 2) renderLoc();
+            if(n === 3) renderUser();
+        }
+
+        function doSave() {
+            var n = document.getElementById('name').value, u = document.getElementById('user').value;
+            if(!n || !u) { showAlert('品名跟客人都要填喔！'); return; }
+            data.push({
+                n: n, s: document.getElementById('spec').value || '-',
+                p: Number(document.getElementById('price').value) || 0,
+                l: document.getElementById('loc').value, q: Number(document.getElementById('qty').value) || 1,
+                u: u, c: 0, r: 40
+            });
+            localStorage.setItem(storage_key, JSON.stringify(data));
+            document.getElementById('name').value = '';
+            document.getElementById('spec').value = '';
+            document.getElementById('price').value = '';
+            document.getElementById('qty').value = '1';
+            showAlert('✅ 登記成功！');
+        }
+
+        function renderLoc() {
+            var box = document.getElementById('loc-content'), group = {};
+            data.forEach(it => {
+                var k = it.l + '-' + it.n + '-' + it.s;
+                if(!group[k]) group[k] = { l:it.l, n:it.n, s:it.s, q:0, k:k };
+                group[k].q += it.q;
+            });
+            var h = '', locs = ["Olive Young", "樂天超市", "便利商店", "大創", "其他"];
+            locs.forEach(l => {
+                var inner = '';
+                for(var k in group) {
+                    if(group[k].l === l) {
+                        var b = bought[k] || 0, t = group[k].q;
+                        var cls = (b >= t) ? 'is-full' : (b > 0 ? 'is-part' : '');
+                        inner += `<div class="loc-card ${cls}" onclick="updateBuy('${k}',${t})">
+                            <div><b>${group[k].n}</b><br><small>${group[k].s !== '-' ? group[k].s : ''}</small></div>
+                            <div style="text-align:right"><b>${b} / ${t}</b><br><small>${(b>=t?'✅已買齊':(b>0?'⚠️缺'+(t-b):'⬜待採購'))}</small></div></div>`;
+                    }
+                }
+                if(inner) h += `<div style="margin:15px 0 5px; color:var(--main); font-weight:bold;">📍 ${l}</div>` + inner;
+            });
+            box.innerHTML = h || '<div style="text-align:center;color:#cbd5e1;margin-top:50px;">暫無採購資料</div>';
+        }
+
+        function updateBuy(k, max) {
+            showPrompt(`【${k.split('-')[1]}】\n請輸入目前累計已買到的總數量：`, bought[k] || 0, function(res) {
+                if(res !== null && res !== "") { 
+                    bought[k] = Number(res); // 允許超過或不足，由邏輯判斷
+                    localStorage.setItem(buy_qty_key, JSON.stringify(bought)); 
+                    renderLoc(); 
+                }
+            });
+        }
+
+        function renderUser() {
+            var box = document.getElementById('user-content'), users = {}, totalPf = 0;
+            
+            // 計算各項商品的「總需求量」
+            var globalNeed = {};
+            data.forEach(it => {
+                var k = it.l + '-' + it.n + '-' + it.s;
+                globalNeed[k] = (globalNeed[k] || 0) + it.q;
+            });
+
+            data.forEach((it, idx) => {
+                if(!users[it.u]) users[it.u] = { list:[], sum:0, pf:0, allDone: true };
+                var costNT = it.r > 0 ? (it.c / it.r) : 0;
+                var pf = (it.p - costNT) * it.q;
+                
+                var k = it.l + '-' + it.n + '-' + it.s;
+                var totalBought = bought[k] || 0;
+                var totalNeeded = globalNeed[k] || 0;
+                
+                // 邏輯核心：只要該商品的總量還沒買齊，所有客人那邊都顯示缺貨
+                var isOk = totalBought >= totalNeeded;
+                var short = totalNeeded - totalBought;
+                
+                if(!isOk) users[it.u].allDone = false;
+
+                users[it.u].list.push({ ...it, pf: Math.round(pf), id: idx, isOk: isOk, short: short, totalBought: totalBought });
+                users[it.u].sum += (it.p * it.q);
+                users[it.u].pf += pf;
+                totalPf += pf;
+            });
+
+            document.getElementById('all-profit-total').innerText = Math.round(totalPf).toLocaleString();
+            var h = '';
+            for(var u in users) {
+                var headCls = users[u].allDone ? "user-head all-done" : "user-head";
+                var headIcon = users[u].allDone ? "✅ " : "👤 ";
+                
+                h += `<div class="user-card"><div class="${headCls}"><span>${headIcon}${u}</span><span>收 $${users[u].sum.toLocaleString()}</span></div>`;
+                users[u].list.forEach(d => {
+                    var specLabel = d.s !== '-' ? `(${d.s})` : '';
+                    var statusBadge = "";
+                    
+                    if(d.isOk) {
+                        statusBadge = `<span class="status-badge badge-ok">✅ 已買齊</span>`;
+                    } else if(d.totalBought > 0) {
+                        statusBadge = `<span class="status-badge badge-wait">⚠️ 缺貨中 (總缺 ${d.short})</span>`;
+                    } else {
+                        statusBadge = `<span class="status-badge badge-none">⬜ 待採購</span>`;
+                    }
+
+                    h += `<div class="item-row">
+                        <button class="item-del" onclick="doDel(${d.id})">✕</button>
+                        <b>${d.n} ${specLabel}</b> ${statusBadge}<br>
+                        <small>訂購數量: ${d.q} | 售價: $${d.p}</small>
+                        <button class="item-cost-btn" onclick="setCost(${d.id})">💰 成本: ${d.c}₩ (匯率:${d.r}) → 利潤: $${d.pf}</button>
+                    </div>`;
+                });
+                h += `</div>`;
+            }
+            box.innerHTML = h || '<div style="text-align:center;color:#cbd5e1;margin-top:50px;">暫無客人資料</div>';
+        }
+
+        function setCost(i) {
+            showPrompt("輸入韓幣單價成本：", data[i].c, function(c) {
+                if(c !== null && c !== "") { 
+                    showPrompt("輸入當前匯率：", data[i].r, function(r) {
+                        if(r !== null && r !== "") {
+                            data[i].c = Number(c); data[i].r = Number(r); 
+                            localStorage.setItem(storage_key, JSON.stringify(data)); 
+                            renderUser(); 
+                        }
+                    });
+                }
+            });
+        }
+
+        function doDel(i) { 
+            showConfirm('確定要刪除這筆資料嗎？', function(res) { if(res) { data.splice(i, 1); localStorage.setItem(storage_key, JSON.stringify(data)); renderUser(); } });
+        }
+        
+        function doReset() { 
+            showConfirm('⚠️ 確定要清空所有資料？', function(res) { if(res) { localStorage.clear(); location.reload(); } }); 
+        }
+
+        function copyAllBills() {
+            var users = {};
+            data.forEach(it => {
+                if(!users[it.u]) users[it.u] = { list:[], sum:0 };
+                users[it.u].list.push(it);
+                users[it.u].sum += (it.p * it.q);
+            });
+            var text = "";
+            for(var u in users) {
+                text += `【 @${u} 的代購清單 】\n`;
+                users[u].list.forEach((item, index) => {
+                    var specText = (item.s && item.s !== '-') ? ` (${item.s})` : '';
+                    text += `${index + 1}. ${item.n}${specText} x ${item.q} = $${item.p * item.q}\n`;
+                });
+                text += `👉 總計應付：$${users[u].sum}\n----------------------\n`;
+            }
+            if(!text) { showAlert('目前沒有紀錄！'); return; }
+            var textArea = document.createElement("textarea");
+            textArea.value = text.trim(); document.body.appendChild(textArea); textArea.select();
+            try { document.execCommand('copy'); showAlert('✅ 結帳明細已複製！'); } catch (err) { showAlert('❌ 複製失敗'); }
+            document.body.removeChild(textArea);
+        }
+
+        function exportToCSV() {
+            if(data.length === 0) { showAlert('目前沒有資料！'); return; }
+            var csvContent = "\uFEFF客人,商品名稱,規格,採買地點,數量,單價(台幣),總收(台幣),成本(韓幣),匯率,預估利潤(台幣)\n";
+            data.forEach(it => {
+                var costNT = it.r > 0 ? (it.c / it.r) : 0;
+                var profit = Math.round((it.p - costNT) * it.q);
+                csvContent += `"${it.u}","${it.n}","${it.s}","${it.l}",${it.q},${it.p},${it.p * it.q},${it.c},${it.r},${profit}\n`;
+            });
+            var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            var url = URL.createObjectURL(blob);
+            var link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "韓國代購統整表_" + new Date().toISOString().slice(0,10) + ".csv");
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+
+        showP(1);
+    </script>
+</body>
+</html>
